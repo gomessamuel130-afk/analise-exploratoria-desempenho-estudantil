@@ -1,0 +1,402 @@
+---
+title: "Trabalho - Análise Exploratória do Desempenho Estudantil"
+author:
+  - "Éry Renan dos Santos Cardoso"
+  - "Mário William Figuereido"
+  - "Samuel Freitas Gomes"
+lang: pt-BR
+format:
+  html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+    code-fold: true
+    code-summary: "Mostrar código"
+---
+
+# Conhecimento e organização dos dados
+
+## Leitura do banco
+A leitura do banco de dados pode ser feita a partir do seguinte código
+
+```{r}
+dados <- read.csv("student-por.csv", sep = ";", stringsAsFactors = TRUE)
+```
+
+## Estrutura do banco
+A estrutura do banco de dados é realizada a partir do comando "dim(dados)", que mostra o número de observações e variáveis. Para mostrar o tipo de cada variável e os valores que primeiro aparecem em cada uma delas, utiliza-se o comando str.
+
+```{r}
+dim(dados)   # número de observações e de variáveis
+```
+Como é possível analisar, existem 649 observações com 33 variáveis preenchidas.
+
+Utilizando o comando str: 
+
+```{r}
+str(dados)   # tipo e primeiros valores de cada variável
+```
+
+As 33 variáveis são: school, sex, age, address, famsize, Pstatus, Medu, Fedu, Mjob, Fjob, reason, guardian, traveltime, studytime, failures, schoolsup, paid, activities, nursery, higher, internet, romantic, famrel, freetime, goout, Dalc, Walc, health, absences, G1, G2 e G3. 
+Neste trabalho, foi usado apenas as variáveis school, address, studytime, absences, age, G1 e G3 para realizar a análise descritiva.
+
+## Classificação das variáveis
+
+A classificação das variáveis se dá pela tabela abaixo. Foi usado o seguinte código para gerar a tabela.
+```{r}
+#| echo: true
+tabela <- data.frame(
+  Variável = c("school", "address", "studytime", "absences", "age", "G1", "G3"),
+  Significado = c("Escola", "Tipo de residência", "Tempo semanal de estudo",
+                  "Número de faltas", "Idade", "Nota do 1º período", "Nota final"),
+  Classificação = c("Qualitativa nominal", "Qualitativa nominal",
+                    "Qualitativa ordinal", "Quantitativa discreta",
+                    "Quantitativa contínua", "Quantitativa discreta",
+                    "Quantitativa discreta"),
+  Escala = c("GP, MS", "U (urbana), R (rural)",
+             "1 (< 2 h), 2 (2 a 5 h), 3 (5 a 10 h), 4 (> 10 h)",
+             "Faltas", "Anos completos", "Pontos (0 a 20)", "Pontos (0 a 20)")
+)
+knitr::kable(tabela)
+```
+
+Analisando as variáveis presentes, notam-se detalhes importantes. Primeiro, GP e MS (escala utilizada na variável escola) são as abreviações das duas escolas do estudo. Segundo, as variáveis G1 e G3 são consideradas quantitativas discretas, apesar da maioria dos sistemas utilizados para estabelecer a nota de alunos seja considerada quantitativa contínua. Isso só é possível, pois os dados destas variáveis não assumem valores diferentes de 0 após a vírgula (Ex: 9,5; 6,7; etc.). Terceiro, apesar da natureza do tempo de estudo semanal ser primariamente contínuo, a variável de interesse - studytime - é melhor considerada qualitativa ordinal, visto que esta busca apenas dividir o tempo total em quatro faixas de interesse, tendo ainda um grupo sem limite superior (grupo 4). Por este motivo, opta-se por um tratamento de qualitativa ordinal.
+
+## Qualidade dos dados
+
+Para verificar a qualidade dos dados, o grupo analisou se existiam:
+
+- Valores ausentes, utilizando o comando "is.na" para entender se há valores NA (Não se aplica)
+- Linhas repetidas, utilizando o comando "duplicated" para entender se há registros duplicados
+- Mínimos, máximos e categorias, utilizando o comando summary
+- Notas zero, a partir do comando colSums
+- Faltas de quem zerou a terceira nota
+
+```{r}
+sum(is.na(dados))        # valores ausentes
+sum(duplicated(dados))   # linhas repetidas
+summary(dados)           # mínimos, máximos e categorias
+colSums(dados[, c("G1", "G2", "G3")] == 0)  # notas zero
+table(dados$absences[dados$G3 == 0])        # faltas de quem tem G3 = 0
+```
+
+Alguns pontos são importantes de serem informados. Como foi possível verificar, não foram encontrados valores ausentes nem linhas duplicadas. Além disso, há notas
+iguais a zero em G1 (1 caso), G2 (7) e G3 (15). Estes são valores possíveis na
+escala, mas incomuns. Por fim, nota-se que todos os estudantes que zeraram a terceira prova (G3 = 0) não faltaram nenhuma vez. Isso é um padrão incomum, mas a base não permite identificar sua causa. Por não haver evidência de erro, as observações foram mantidas
+
+# Análise univariada da nota final (G3)
+
+## Distribuição de frequências
+
+```{r}
+fa <- table(dados$G3)
+freq <- data.frame(
+  Nota = names(fa),
+  Absoluta = as.vector(fa),
+  Relativa = round(as.vector(prop.table(fa)), 4),
+  Percentual = round(100 * as.vector(prop.table(fa)), 2)
+)
+knitr::kable(freq, caption = "Distribuição de frequências de G3")
+```
+Vê-se que a nota mais frequente (moda) foi 11, obtida por 104 estudantes (16,02%), seguida das notas 10, com 97 (14,95%), e 13, com 82 (12,63%). No total, 418 estudantes (64,41%) tiveram notas entre 10 e 14. Outros 100 (15,41%) ficaram abaixo de 10, e 131 (20,18%) obtiveram 15 ou mais. As notas extremas são pouco frequentes: apenas 2 estudantes alcançaram a nota máxima observada, 19.Como é possível analisar, os dados se concentraram mais no intervalo de 10 a 14, o que pode ser visto no histograma e boxplot do relatório.
+
+## Medidas resumo
+As medidas resumo cabíveis de serem analisadas nesta análise univariada são: Média, mediana, Q1 (primeiro quartil), Q3 (Terceiro quartil), desvio padrão, AIQ, Mínimo, Máximo, CV (em porcentagem). Criando uma tabela com as seguintes medidas a partir do código a seguir, temos a tabela abaixo.
+
+```{r}
+x <- dados$G3
+medidas <- data.frame(
+  Medida = c("Média", "Mediana", "Q1", "Q3", "Desvio padrão",
+             "AIQ", "Mínimo", "Máximo", "CV (%)"),
+  Valor = round(c(mean(x), median(x), quantile(x, 0.25), quantile(x, 0.75),
+                  sd(x), IQR(x), min(x), max(x), 100 * sd(x) / mean(x)), 2)
+)
+knitr::kable(medidas, caption = "Medidas resumo de G3")
+```
+
+## Gráficos
+
+```{r}
+hist(x, breaks = seq(-0.5, 20.5, 1), col = "steelblue",
+     main = "Histograma da nota final",
+     xlab = "Nota final (pontos)", ylab = "Número de estudantes")
+```
+A partir do histograma, analisa-se uma maior concentração de estudantes nas notas centrais, sobretudo entre 10 e 14 pontos, com pico em 11. As frequências diminuem em direção aos extremos. É possível destacar, também, um grupo de 15 estudantes com nota zero, afastado do restante da distribuição. Essas notas contribuem para a cauda à esquerda, indicando assimetria negativa.
+```{r}
+boxplot(x, horizontal = TRUE, col = "steelblue",
+        main = "Boxplot da nota final", xlab = "Nota final (pontos)")
+```
+No boxplot, a caixa vai de 10 (Q1) a 14 (Q3) e representa aproximadamente a metade central dos dados, com mediana igual a 12. Os bigodes se estendem de 5 a 19 pontos. Abaixo do limite inferior aparecem observações potencialmente atípicas nos valores 0 e 1. Embora sejam vistos apenas dois pontos, eles representam 16 estudantes, pois observações iguais se sobrepõem. Não há atípicos superiores.
+
+## Interpretação geral
+
+A partir dos dados analisados, observa-se que a média (11,91) e a mediana (12) são próximas, com a média um pouco menor.
+Metade central das notas está entre 10 (Q1) e 14 (Q3), com AIQ de 4 pontos.
+O desvio padrão é de 3,23 pontos e o CV é de 27,13%, o que indica a
+variabilidade relativa à média.
+
+A distribuição concentra-se entre 10 e 14 pontos e apresenta assimetria à
+esquerda, com uma cauda em direção às notas baixas. Pelo critério de
+1,5 × AIQ, notas abaixo de 4 são potencialmente atípicas: 16 estudantes
+(15 com nota 0 e um com nota 1), como dito anteriormente. Não há atípicos superiores.
+
+Como há assimetria e valores extremos, a mediana e o AIQ são especialmente
+úteis, por serem mais resistentes. A média e o desvio padrão complementam a
+descrição, mas são influenciados pelas notas muito baixas.
+
+# Associação entre escola e tipo de residência
+
+## Tabela de contingência
+
+```{r}
+tab <- table(Escola = dados$school, Residência = dados$address)
+knitr::kable(addmargins(tab),
+             caption = "Frequências conjuntas e marginais (R: rural; U: urbana)")
+```
+
+## Distribuições condicionais
+
+```{r}
+perfil <- 100 * prop.table(tab, margin = 1)
+knitr::kable(round(perfil, 2),
+             caption = "Percentual do tipo de residência em cada escola")
+```
+
+Foi usado percentuais por linha, visto que as escolas estão nas linhas, e o objetivo desta análise foi
+comparar a composição de residência dentro de cada uma. A partir dos dados, nota-se que para GP, 81,56% dos
+estudantes são de área urbana e 18,44% de área rural. Na MS, são 47,35% de
+área urbana e 52,65% de área rural. Portanto, as composições não são
+semelhantes.
+
+Como informação complementar, calculamos também os percentuais por coluna.
+
+```{r}
+perfil_col <- 100 * prop.table(tab, margin = 2)
+knitr::kable(round(perfil_col, 2),
+             caption = "Percentual de estudantes de cada escola por tipo de residência")
+```
+
+Entre os estudantes da área rural, 39,59% estudam na GP e 60,41% na MS.
+Entre os da área urbana, 76,33% estudam na GP e 23,67% na MS. Esses
+percentuais descrevem a distribuição entre as escolas dentro de cada tipo
+de residência.
+
+## Gráfico
+Levando a tabela de observações de visualização apontadas na parte 9.11.4 da apostila do professor em consideração, o grupo usou barras agrupadas com percentuais para analisar a distribuição condicional por linhas, pois permite comparar diretamente as escolas mesmo com números diferentes de estudantes. Isso permitiu uma observação clara, pois como não há muitas variáveis sendo observadas, é possível entender o gráfico sem que haja excesso de elementos visuais.
+
+```{r}
+barplot(t(perfil), beside = TRUE, ylim = c(0, 100),
+        col = c("darkorange", "steelblue"),
+        legend.text = c("Rural", "Urbana"),
+        main = "Tipo de residência por escola",
+        xlab = "Escola", ylab = "Percentual dentro da escola (%)")
+```
+
+Analisando os gráficos, vê-se que a residência urbana predomina claramente na GP, com forte assimetria, enquanto na MS há uma distribuição equilibrada dos tipos de residência, com leve predomínio da rural.
+
+## Grau de associação
+Para o grau de associação, foi utilizado a medida V de Crámer. É possível notar que foi utilizar o qui-quadrado. Destaca-se que este foi utilizado apenas como passo para obter a associação, sem teste de hipóteses
+
+```{r}
+n <- sum(tab)
+esperado <- outer(rowSums(tab), colSums(tab)) / n
+qui2 <- sum((tab - esperado)^2 / esperado)
+V <- sqrt(qui2 / (n * (min(dim(tab)) - 1)))
+V
+```
+
+O V de Cramér, que varia de 0 a 1, foi de aproximadamente 0,35, indicando
+associação moderada entre escola e tipo de residência. Essa conclusão é
+coerente com a tabela, os percentuais condicionais e o gráfico. Reforça-se que o resultado
+é descritivo e não indica relação de causa e efeito. 
+
+# Associação entre G1 e G3
+
+## Diagrama de dispersão
+
+```{r}
+plot(jitter(dados$G1), jitter(dados$G3), pch = 19,
+     col = adjustcolor("steelblue", alpha.f = 0.4),
+     main = "Nota do 1º período e nota final",
+     xlab = "G1 (pontos)", ylab = "G3 (pontos)")
+```
+
+A partir do diagrama, é possível observar que os dados mostram uma associação positiva, forte e aproximadamente linear: estudantes com notas maiores em G1 tendem a ter notas maiores em G3.
+Além disso, destaca-se um grupo com G3 igual a zero, que foge do padrão geral. Foi
+aplicado um pequeno deslocamento aleatório aos pontos (*jitter*) apenas
+para reduzir a sobreposição no gráfico.
+
+## Medidas de associação
+
+```{r}
+cov(dados$G1, dados$G3)
+cor(dados$G1, dados$G3, method = "pearson")
+cor(dados$G1, dados$G3, method = "spearman")
+```
+
+A covariância (7,33 pontos²) é positiva, indicando que as notas tendem a
+variar no mesmo sentido, mas seu valor depende da escala e não mede sozinho
+a intensidade. O coeficiente de Pearson (0,83) indica forte associação
+linear positiva. O de Spearman (0,88), baseado nos postos, indica forte
+associação monotônica positiva. Como existem notas zero em G3, isso pode explicar o motivo de Pearson estar menor, já que foi ensinado em sala de aula que a coeficiente de Spearman é menos sensível a valores
+extremos. Apesar disso, os dois valores são coerentes com o diagrama. No entanto, como este relatório possui caráter estritamente descritivo, o grupo ressalta que a correlação não implica que uma nota cause a outra.
+
+# Associação entre escola e nota final
+
+## Medidas resumo por escola
+
+```{r}
+resumo <- function(x) c(n = length(x), Média = mean(x), Mediana = median(x),
+                        DP = sd(x), Q1 = unname(quantile(x, 0.25)),
+                        Q3 = unname(quantile(x, 0.75)), AIQ = IQR(x))
+por_escola <- t(sapply(split(dados$G3, dados$school), resumo))
+knitr::kable(round(por_escola, 2), caption = "Medidas de G3 por escola")
+```
+A GP reúne 423 estudantes, e a MS, 226. A média e a mediana são maiores na GP: cerca de 1,9 ponto de diferença na média (12,58 contra 10,65) e 2 pontos na mediana (13 contra 11). A MS apresenta maior dispersão, com desvio padrão de 3,83 pontos (2,63 na GP) e AIQ de 4 pontos (3 na GP), indicando notas menos homogêneas. Na GP, a metade central está entre 11 e 14; na MS, entre 9 e 13. Nas duas escolas, a média é menor que a mediana, sinal compatível com a influência de notas baixas.
+
+## Comparação gráfica
+
+```{r}
+boxplot(G3 ~ school, data = dados, col = c("steelblue", "darkorange"),
+        main = "Nota final por escola",
+        xlab = "Escola", ylab = "Nota final (pontos)")
+```
+Observando o boxplot, a caixa e a mediana da GP aparecem em posição mais alta que as da MS, cuja caixa é mais larga, indicando maior dispersão central. Os bigodes vão de 7 a 18 na GP e de 6 a 19 na MS. A GP tem observações potencialmente atípicas abaixo e acima dos bigodes; na MS, aparecem apenas no zero, representando 14 estudantes sobrepostos.
+
+Os histogramas usam densidade, o que facilita comparar grupos de tamanhos diferentes. Na GP, a nota mais frequente é 11, seguida de 13. Na MS, é 10, seguida de 11. Notas abaixo de 10 correspondem a 7,57% dos estudantes da GP e a 30,09% da MS, enquanto notas de 15 ou mais correspondem a 23,64% e 13,72%, respectivamente. Ainda assim, há bastante sobreposição entre as distribuições
+```{r}
+op <- par(mfrow = c(1, 2))
+for (e in levels(dados$school)) {
+  hist(dados$G3[dados$school == e], breaks = seq(-0.5, 20.5, 1),
+       freq = FALSE, ylim = c(0, 0.2), col = "steelblue",
+       main = paste("Escola", e), xlab = "Nota final (pontos)",
+       ylab = "Densidade")
+}
+par(op)
+```
+
+A GP apresentou média (12,58) e mediana (13) maiores que as da MS (10,65 e
+11). A MS teve maior dispersão: desvio padrão de 3,83 contra 2,63 e AIQ de
+4 contra 3. A metade central das notas está entre 11 e 14 na GP e entre 9 e
+13 na MS. As duas distribuições têm assimetria à esquerda, mais acentuada na
+MS. Pelo critério de 1,5 × AIQ, há atípicos baixos e altos (19) na GP; na MS,
+os atípicos são as 14 notas zero. Apesar das diferenças, há bastante
+sobreposição entre as escolas.
+
+## Grau de associação (R²)
+
+Não foi feito um estudo de grau de associação, visto que, nas aulas, assuntos como coeficiente de determinação, gráfico de resíduos, método dos mínimos quadrados e reta de tendência não foi aprofundado. Desta forma, o grupo destaca que não foi possível realizar esta parte da análise, e que focou apenas nas representações visuais (boxplot/histograma) e medidas resumo
+
+# Exploração multivariada
+
+## Comparação das escalas
+Buscando uma análise entre várias variáveis, o grupo buscou estudar as variáveis age, absences, G1 e G3 conjuntamente. Para isso, porém, é necessário entender as escalas de cada uma delas.
+```{r}
+vars <- dados[, c("age", "absences", "G1", "G3")]
+esc <- data.frame(Média = sapply(vars, mean), DP = sapply(vars, sd),
+                  Mín = sapply(vars, min), Máx = sapply(vars, max))
+knitr::kable(round(esc, 2), caption = "Escalas das variáveis")
+```
+
+As variáveis têm unidades e magnitudes diferentes: `age` é medida em anos
+(15 a 22), `absences` em número de faltas (0 a 32) e as notas em pontos
+(0 a 19). Em análises que combinam variáveis, como distâncias, quem tem
+maior variabilidade tende a pesar mais. Por esta análise, vê-se que `absences` (desvio padrão
+4,64) dominaria `age` (1,22) sem ajuste de escala.
+
+## Padronização
+Por causa da diferença de magnitude e escala, é necessário fazer a padronização dos dados a partir dos valores da média e do desvio padrão. Realizando a padronização a partir do código abaixo:
+
+```{r}
+z <- scale(vars)   # z = (x - média) / desvio padrão
+round(colMeans(z), 10)
+apply(z, 2, sd)
+```
+
+As médias são aproximadamente 0 e os desvios padrão são 1, como esperado.
+
+## Matriz de correlações
+
+```{r}
+R <- cor(vars)
+knitr::kable(round(R, 3), caption = "Matriz de correlações de Pearson")
+```
+
+Vê-se que o par de maior correlação positiva é G1 e G3 (0,826), já o de menor
+valor é `age` e G1 (−0,174), uma associação negativa fraca. Além disso, as
+correlações de `age` e `absences` com as notas são todas fracas, entre
+−0,17 e −0,09. Isso mostra que estudantes com notas altas no primeiro período tendem a ter notas finais altas. Isso, porém, não é uma declaração de causa e efeito, e sim uma observação de tendências
+
+## Representações multivariadas
+
+```{r}
+pairs(vars, pch = 19, col = adjustcolor("steelblue", alpha.f = 0.3),
+      main = "Matriz de diagramas de dispersão")
+```
+A partir da matriz de dispersão, vê-se uma relação crescente e aproximadamente linear entre G1 e G3, coerente com a correlação de 0,826. Em `age`, que só assume valores inteiros, os pontos formam faixas verticais sem tendência clara com as demais variáveis. Em `absences`, a maior parte dos estudantes tem poucas faltas, e valores altos, acima de 20, são raros e isolados. Nos gráficos com G3 aparecem estudantes com nota 0, afastados da nuvem principal.
+
+```{r}
+k <- ncol(R)
+cores <- colorRampPalette(c("steelblue", "white", "firebrick"))(100)
+Rp <- R[, k:1]
+image(1:k, 1:k, Rp, col = cores, zlim = c(-1, 1), axes = FALSE,
+      xlab = "", ylab = "", main = "Mapa de calor das correlações")
+axis(1, 1:k, colnames(R))
+axis(2, 1:k, rev(colnames(R)), las = 1)
+g <- expand.grid(x = 1:k, y = 1:k)
+text(g$x, g$y, round(as.vector(Rp), 2))
+box()
+```
+É possível ver que os valores de G1 e G3 formam um bloco de correlações fortes e positivas, enquanto age e absences apresentam correlações fracas com todas as demais, com valores próximos de zero e sinais ligeiramente negativos em relação às notas. Por fim, a correlação entre age e absences é positiva e fraca (0,15).
+
+
+## Distâncias entre observações
+
+```{r}
+D <- as.matrix(dist(z, method = "euclidean"))
+i <- 1                                   # estudante escolhido (linha 1)
+d_i <- D[i, -i]
+vars[i, ]
+perto <- names(sort(d_i))[1:3]
+longe <- names(sort(d_i, decreasing = TRUE))[1:3]
+vars[perto, ]
+vars[longe, ]
+round(sort(d_i)[1:3], 3)
+round(sort(d_i, decreasing = TRUE)[1:3], 3)
+```
+
+O estudante 1 tem 18 anos, 4 faltas, G1 = 0, e G3 = 11. A partir dos cálculos, os mais
+próximos são os estudantes 570, 569 e 582, e os mais distantes, 198, 213 e
+114. 
+
+# Síntese final
+
+Por meio deste trabalho, o grupo realizou uma análise exploratória de dados com o objetivo de realizar uma explicação descritiva das variáveis de interesse, trabalhando tanto na análise univariada, quanto bivariada e multivariada.
+Na análise univariada de G3, é possível verificar que as notas finais em Língua Portuguesa concentram-se na faixa central, com mediana de 12 pontos. Porém, a distribuição é assimétrica à esquerda por causa
+de um pequeno grupo com notas muito baixas, como os 15 estudantes que zeraram a prova.
+
+Na análise bivariada entre escola e tipo de residência, vemos que ambas estão moderadamente associadas: a GP é predominantemente urbana, enquanto a MS tem maior proporção de estudantes rurais. Na análise das notas G1 e G3, nota-se uma forte associação de forma positiva, o que indica que o desempenho no primeiro período é um bom indicativo do desempenho final, embora os zeros em G3 destoem desse padrão.
+
+Em relação à escola, a GP apresentou notas mais altas e mais homogêneas que a MS, que teve maior dispersão. Porém, o R² não foi feito para mais observações devido ao conhecimento dos alunos.
+
+Também foi feita uma exploração multivariada entre age, absence, G1 e G3. Na análise, foi visto uma formação de um bloco de variáveis fortemente correlacionadas, que carregam informação semelhante, enquanto idade e faltas têm associações fracas com as notas.
+
+É importante notar, porém, que todas o estudo foi feito de forma descritiva e não indica causalidade. Além disso, o relatório nem a base não explica as notas zero, o que impede de interpretá-las com segurança. É possível que estes valores discrepantes estejam relacionados com outras variáveis que o grupo não buscou analisar devido ao tamanho do banco de dados e a própria limitação do relatório.
+
+# Declaração de uso de inteligência artificial
+A partir desta seção, o grupo informa que foi utilizado a IA generativa Claude para realizar o trabalho. O grupo achou mais apropriado utilizar a ferramenta nos seguintes contextos:
+
+- Criação da tabela de classificação de variáveis e distribuição de frequências da análise univariada;
+- Criação do gráfico de diagrama de dispersão (4.1) com jitter para reduzir a sobreposição;
+- Aprimoramento do mapa de calor e da tabela de comparação das escalas;
+- Criação do passo a passo para calcular a distância entre observações na análise multivariada no R.
+- Ajuda na postagem do Github
+
+Alguns prompts de exemplo que foram utilizados:
+
+- "Boa noite. Estou fazendo uma análise descritiva de um banco de dados e temos algumas variáveis em mente que quero trabalhar. Estavámos pensando G1, G3, absences e studytime. Quais outras variáveis você acha interessante trabalhamos? Poderia criar uma tabela de classificação dessas variáveis para eu por no R, por favor?"
+- "Boa tarde. Estou fazendo uma análise multivariada de desempenho escolar para a criação de um relatório descritivo no R e eu gostaria de uma representação detalhada de um mapa de calor. Nossas variáveis de interesse são G1, G3, absences, e age. Aqui estão os dados [Inseri o documento zip]. Poderia fazer, por favor?"
+
+Uma verificação feita foi na criação do mapa de calor. Como dito anteriormente, a IA foi utilizada para aprimorar um código já existente, que, apesar de funcional, era muito simples e gerava uma representação ausente de detalhes importantes, como legendas, explicação de cores, e os números das covariâncias e variâncias. A partir disso, o grupo buscou a ajuda da IA para criar um mapa de calor rico e palatável. Para verificar se estava correto, o código foi renderizado e posteriormente comparado com o mapa de calor anterior. Apesar das diferenças de estilo entre os dois mapas, foi possível ver que as duas representações batiam e que, portanto, o código gerado pelo Claude supria as necessidades do grupo. 
+
+
