@@ -379,7 +379,7 @@ Na análise bivariada entre escola e tipo de residência, vemos que ambas estão
 
 Em relação à escola, a GP apresentou notas mais altas e mais homogêneas que a MS, que teve maior dispersão. Porém, o R² não foi feito para mais observações devido ao conhecimento dos alunos.
 
-Também foi feita uma exploração multivariada entre age, absence, G1 e G3. Na análise, foi visto uma formação de um bloco de variáveis fortemente correlacionadas, que carregam informação semelhante, enquanto idade e faltas têm associações fracas com as notas.
+Também foi feita uma exploração multivariada entre age, absence, G1 e G3. Na análise, foi visto uma formação de um bloco de variáveis fortemente correlacionadas entre as duas notas, que carregam informação semelhante, enquanto idade e faltas têm associações fracas com as notas.
 
 É importante notar, porém, que todas o estudo foi feito de forma descritiva e não indica causalidade. Além disso, o relatório nem a base não explica as notas zero, o que impede de interpretá-las com segurança. É possível que estes valores discrepantes estejam relacionados com outras variáveis que o grupo não buscou analisar devido ao tamanho do banco de dados e a própria limitação do relatório.
 
