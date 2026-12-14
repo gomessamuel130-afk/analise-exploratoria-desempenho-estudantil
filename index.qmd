@@ -10,14 +10,11 @@ format:
     toc: true
     number-sections: true
     embed-resources: true
-    code-fold: true
-    code-summary: "Mostrar código"
+execute: 
+  echo: false
 ---
 
 # Conhecimento e organização dos dados
-
-## Leitura do banco
-A leitura do banco de dados pode ser feita a partir do seguinte código
 
 ```{r}
 dados <- read.csv("student-por.csv", sep = ";", stringsAsFactors = TRUE)
@@ -31,8 +28,6 @@ dim(dados)   # número de observações e de variáveis
 ```
 Como é possível analisar, existem 649 observações com 33 variáveis preenchidas.
 
-Utilizando o comando str: 
-
 ```{r}
 str(dados)   # tipo e primeiros valores de cada variável
 ```
@@ -42,7 +37,7 @@ Neste trabalho, foi usado apenas as variáveis school, address, studytime, absen
 
 ## Classificação das variáveis
 
-A classificação das variáveis se dá pela tabela abaixo. Foi usado o seguinte código para gerar a tabela.
+A classificação das variáveis se dá pela tabela abaixo.
 ```{r}
 #| echo: true
 tabela <- data.frame(
@@ -98,10 +93,10 @@ freq <- data.frame(
 )
 knitr::kable(freq, caption = "Distribuição de frequências de G3")
 ```
-Vê-se que a nota mais frequente (moda) foi 11, obtida por 104 estudantes (16,02%), seguida das notas 10, com 97 (14,95%), e 13, com 82 (12,63%). No total, 418 estudantes (64,41%) tiveram notas entre 10 e 14. Outros 100 (15,41%) ficaram abaixo de 10, e 131 (20,18%) obtiveram 15 ou mais. As notas extremas são pouco frequentes: apenas 2 estudantes alcançaram a nota máxima observada, 19.Como é possível analisar, os dados se concentraram mais no intervalo de 10 a 14, o que pode ser visto no histograma e boxplot do relatório.
+Vê-se que a nota mais frequente (moda) foi 11, obtida por 104 estudantes (16,02%), seguida das notas 10, com 97 (14,95%), e 13, com 82 (12,63%). No total, 418 estudantes (64,41%) tiveram notas entre 10 e 14. Outros 100 (15,41%) ficaram abaixo de 10, e 131 (20,18%) obtiveram 15 ou mais. As notas extremas são pouco frequentes: apenas 2 estudantes alcançaram a nota máxima observada, 19. Como é possível analisar, os dados se concentraram mais no intervalo de 10 a 14, o que pode ser visto no histograma e boxplot do relatório.
 
 ## Medidas resumo
-As medidas resumo cabíveis de serem analisadas nesta análise univariada são: Média, mediana, Q1 (primeiro quartil), Q3 (Terceiro quartil), desvio padrão, AIQ, Mínimo, Máximo, CV (em porcentagem). Criando uma tabela com as seguintes medidas a partir do código a seguir, temos a tabela abaixo.
+As medidas resumo cabíveis de serem analisadas nesta análise univariada são: Média, mediana, Q1 (primeiro quartil), Q3 (Terceiro quartil), desvio padrão, AIQ, Mínimo, Máximo, CV (em porcentagem). Criando uma tabela com as medidas citadas, temos a tabela abaixo.
 
 ```{r}
 x <- dados$G3
@@ -305,15 +300,13 @@ maior variabilidade tende a pesar mais. Por esta análise, vê-se que `absences`
 4,64) dominaria `age` (1,22) sem ajuste de escala.
 
 ## Padronização
-Por causa da diferença de magnitude e escala, é necessário fazer a padronização dos dados a partir dos valores da média e do desvio padrão. Realizando a padronização a partir do código abaixo:
+Por causa da diferença de magnitude e escala, é necessário fazer a padronização dos dados a partir dos valores da média e do desvio padrão. Realizando a padronização, as médias serão aproximadamente 0 e os desvios padrão serão 1;
 
 ```{r}
 z <- scale(vars)   # z = (x - média) / desvio padrão
 round(colMeans(z), 10)
 apply(z, 2, sd)
 ```
-
-As médias são aproximadamente 0 e os desvios padrão são 1, como esperado.
 
 ## Matriz de correlações
 
@@ -377,11 +370,11 @@ de um pequeno grupo com notas muito baixas, como os 15 estudantes que zeraram a 
 
 Na análise bivariada entre escola e tipo de residência, vemos que ambas estão moderadamente associadas: a GP é predominantemente urbana, enquanto a MS tem maior proporção de estudantes rurais. Na análise das notas G1 e G3, nota-se uma forte associação de forma positiva, o que indica que o desempenho no primeiro período é um bom indicativo do desempenho final, embora os zeros em G3 destoem desse padrão.
 
-Em relação à escola, a GP apresentou notas mais altas e mais homogêneas que a MS, que teve maior dispersão. Porém, o R² não foi feito para mais observações devido ao conhecimento dos alunos.
+Em relação à escola, a GP apresentou notas mais altas e mais homogêneas que a MS, que teve maior dispersão. Porém, o R² não foi feito para mais observações devido ao conhecimento limitado dos alunos.
 
 Também foi feita uma exploração multivariada entre age, absence, G1 e G3. Na análise, foi visto uma formação de um bloco de variáveis fortemente correlacionadas entre as duas notas, que carregam informação semelhante, enquanto idade e faltas têm associações fracas com as notas.
 
-É importante notar, porém, que todas o estudo foi feito de forma descritiva e não indica causalidade. Além disso, o relatório nem a base não explica as notas zero, o que impede de interpretá-las com segurança. É possível que estes valores discrepantes estejam relacionados com outras variáveis que o grupo não buscou analisar devido ao tamanho do banco de dados e a própria limitação do relatório.
+É importante notar, porém, que todo o estudo foi feito de forma descritiva e não indica causalidade. Além disso, o relatório nem a base não explica as notas zero, o que impede de interpretá-las com segurança. É possível que estes valores discrepantes estejam relacionados com outras variáveis que o grupo não buscou analisar devido ao tamanho do banco de dados e a própria limitação do relatório.
 
 # Declaração de uso de inteligência artificial
 A partir desta seção, o grupo informa que foi utilizado a IA generativa Claude para realizar o trabalho. O grupo achou mais apropriado utilizar a ferramenta nos seguintes contextos:
